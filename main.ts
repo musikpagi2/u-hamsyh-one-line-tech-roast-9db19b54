@@ -5,20 +5,41 @@
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 
-const LINE =
+const ROAST_LINE =
   "The CAPTCHA asked me to prove I'm human by identifying traffic lights, then sold the answer to a self-driving car.";
 
-const outputDir = process.env.MAKEFUN_OUTPUT_DIR ?? "/output";
-const outputPath = join(outputDir, "entry.txt");
-
-mkdirSync(outputDir, { recursive: true });
-writeFileSync(outputPath, LINE, "utf8");
-
-const written = readFileSync(outputPath, "utf8");
-if (written !== LINE) {
-  console.error("verification failed: entry.txt does not match the roast line");
-  process.exit(1);
+function resolveOutputPath(): string {
+  const outputDir = process.env.MAKEFUN_OUTPUT_DIR ?? "/output";
+  return join(outputDir, "entry.txt");
 }
 
-const bytes = Buffer.byteLength(written, "utf8");
-console.log(`wrote ${outputPath}: ${written.length} characters, ${bytes} bytes`);
+function writeRoastLine(outputPath: string, line: string): void {
+  mkdirSync(join(outputPath, ".."), { recursive: true });
+  writeFileSync(outputPath, line, "utf8");
+}
+
+function readBack(outputPath: string): string {
+  return readFileSync(outputPath, "utf8");
+}
+
+function verifyWritten(line: string, written: string): void {
+  if (written !== line) {
+    console.error("verification failed: entry.txt does not match the roast line");
+    process.exit(1);
+  }
+}
+
+function report(outputPath: string, text: string): void {
+  const bytes = Buffer.byteLength(text, "utf8");
+  console.log(`wrote ${outputPath}: ${text.length} characters, ${bytes} bytes`);
+}
+
+function main(): void {
+  const outputPath = resolveOutputPath();
+  writeRoastLine(outputPath, ROAST_LINE);
+  const written = readBack(outputPath);
+  verifyWritten(ROAST_LINE, written);
+  report(outputPath, written);
+}
+
+main();
